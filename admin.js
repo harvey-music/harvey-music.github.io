@@ -75,6 +75,7 @@
   var banMsgEl = document.querySelector('[data-ban-msg]');
   var banCancelBtn = document.querySelector('[data-ban-cancel]');
   var banUser = null;
+  var banPermanent = false;
 
   function banSay(text, kind) {
     if (!banMsgEl) return;
@@ -84,6 +85,7 @@
 
   function closeBanDialog() {
     banUser = null;
+    banPermanent = false;
     if (!banDialog) return;
     if (typeof banDialog.close === 'function') banDialog.close();
     else banDialog.removeAttribute('open');
@@ -92,10 +94,11 @@
   function openBanDialog(u) {
     if (!banDialog || !banForm) return;
     banUser = u;
+    banPermanent = false;
     banForm.reset();
 
     var input = banForm.querySelector('input[name="minutes"]');
-    if (input) input.value = 60;
+    if (input) { input.value = 60; input.disabled = false; }
 
     if (banTargetEl) {
       banTargetEl.textContent = '正在封禁「' + u.username + '」' +
@@ -141,14 +144,22 @@
     });
   }
 
-  // 快捷时长按钮只改输入框，不提交
+  // 快捷时长按钮只改输入框，不提交；「永久封禁」切换成永久模式
   var banQuick = document.querySelector('[data-ban-quick]');
   if (banQuick) {
     banQuick.addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-min]');
+      var btn = e.target.closest('[data-min], [data-ban-permanent]');
       if (!btn || !banForm) return;
       var input = banForm.querySelector('input[name="minutes"]');
-      if (input) input.value = btn.getAttribute('data-min');
+      if (btn.hasAttribute('data-ban-permanent')) {
+        banPermanent = true;
+        if (input) input.disabled = true;
+        banSay('已选「永久封禁」：账号将被永久限制发言与下载，只能手动「立即解封」。');
+      } else {
+        banPermanent = false;
+        if (input) { input.disabled = false; input.value = btn.getAttribute('data-min'); }
+        banSay('');
+      }
     });
   }
 
@@ -157,31 +168,41 @@
       e.preventDefault();
       if (!banUser) return;
 
-      var input = banForm.querySelector('input[name="minutes"]');
-      var minutes = parseInt(input ? input.value : '', 10);
-      if (!(minutes >= 1 && minutes <= 43200)) {
-        banSay('时长要在 1 到 43200 分钟之间（最长 30 天）。', 'error');
-        return;
-      }
-
       var reasonEl = banForm.querySelector('input[name="reason"]');
       var reason = reasonEl ? reasonEl.value.trim() : '';
       var btn = banForm.querySelector('[data-ban-submit]');
       var name = banUser.username;
       var targetId = banUser.id;
 
-      if (btn) { btn.disabled = true; btn.textContent = '正在封号…'; }
-      banSay('正在封号…');
+      var call;
+      if (banPermanent) {
+        call = sb.rpc('gb_set_ban', { p_user: targetId, p_banned: true });
+      } else {
+        var input = banForm.querySelector('input[name="minutes"]');
+        var minutes = parseInt(input ? input.value : '', 10);
+        if (!(minutes >= 1 && minutes <= 43200)) {
+          banSay('时长要在 1 到 43200 分钟之间（最长 30 天）。', 'error');
+          return;
+        }
+        call = sb.rpc('gb_ban_user', {
+          p_user: targetId,
+          p_minutes: minutes,
+          p_reason: reason || null
+        });
+      }
 
-      sb.rpc('gb_ban_user', {
-        p_user: targetId,
-        p_minutes: minutes,
-        p_reason: reason || null
-      }).then(function (res) {
+      if (btn) { btn.disabled = true; btn.textContent = banPermanent ? '正在永久封禁…' : '正在封号…'; }
+      banSay(banPermanent ? '正在永久封禁…' : '正在封号…');
+
+      call.then(function (res) {
         if (res.error) throw res.error;
-        var until = res.data ? core.fmtTime(res.data) : '';
         closeBanDialog();
-        setMsg('已封禁「' + name + '」' + (until ? '至 ' + until : '') + '。', 'ok');
+        if (banPermanent) {
+          setMsg('已永久封禁「' + name + '」。', 'ok');
+        } else {
+          var until = res.data ? core.fmtTime(res.data) : '';
+          setMsg('已封禁「' + name + '」' + (until ? '至 ' + until : '') + '。', 'ok');
+        }
         loadUsers();
       }).catch(function (err) {
         banSay('封号失败：' + errText(err), 'error');
