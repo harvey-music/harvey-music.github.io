@@ -110,7 +110,7 @@
       return;
     }
     // 真实数据已到：容器里有条目或空态占位
-    if (watch.querySelector('.adm-stat, .gb-item, .gb-empty')) {
+    if (watch.querySelector('.adm-stat, .gb-item, .gb-empty, .adm-user')) {
       kpi.classList.remove('is-loading', 'is-error');
       var src = document.querySelector(srcSel);
       if (val && src) val.textContent = src.textContent;
