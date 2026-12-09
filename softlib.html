@@ -776,8 +776,17 @@
                  用户看完确认后才真正开始下载（与 prism / silverdaw 两页同一套）。
                  没 url 的按钮不挂，点下去仍是「正在加急投放」的轻提示。 */
               dl.setAttribute('data-dl-gate', '');
+              dl.setAttribute('data-dl-key', name);
               dl.setAttribute('data-dl-mac', '本站只提供 Windows 版，其他平台请到「官方网站」下载');
-              if (window.DownloadGate) window.DownloadGate.attach(dl);
+              // DownloadGate 是 defer 加载，可能还没就绪；未就绪时等 DOMContentLoaded
+              // （defer 脚本一定在它之前执行完）再补挂，避免漏挂导致下载不计数。
+              if (window.DownloadGate) {
+                window.DownloadGate.attach(dl);
+              } else {
+                document.addEventListener('DOMContentLoaded', function () {
+                  if (window.DownloadGate) window.DownloadGate.attach(dl);
+                });
+              }
               dl.title = '下载 ' + name + ' 安装包' + (meta.length ? '（' + meta.join(' · ') + '）' : '');
             });
           });

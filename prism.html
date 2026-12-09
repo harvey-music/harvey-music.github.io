@@ -630,14 +630,9 @@
         return /\.(txt|md|pdf)([?#]|$)/i.test(url);
       }
 
-      // 触发下载：用临时 <a>，连点多个也不会互相覆盖（不写 target 就不会切走当前页）
+      // 触发下载 + 上报下载埋点：统一走 DownloadGate.download（内部会从 URL 提取文件名作为统计 key）
       function startFileDownload(url) {
-        var a = document.createElement('a');
-        a.href = url;
-        a.rel = 'noopener';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        DownloadGate.download(url);
       }
 
       /* 锁背景滚动。直接写 overflow: hidden 会让滚动条消失，可用宽度多出

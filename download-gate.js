@@ -531,7 +531,7 @@
           macText: node.getAttribute('data-dl-mac') || '',
           onConfirm: function () {
             download(url, {
-              key: node.getAttribute('data-dl') || node.getAttribute('data-dl-key') || '',
+              key: node.getAttribute('data-dl-key') || node.getAttribute('data-dl') || '',
               kind: node.getAttribute('data-dl-kind') || ''
             });
           }
