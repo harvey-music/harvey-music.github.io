@@ -61,11 +61,6 @@
     host.appendChild(trendTitle);
     host.appendChild(trend(days));
 
-    // ---- 排行 ----
-    var rankTitle = el('h3', 'adm-card-title', '按软件 / 文件排行');
-    rankTitle.style.marginTop = '26px';
-    host.appendChild(rankTitle);
-    host.appendChild(ranking(top));
   }
 
   function stat(n, label) {
@@ -80,15 +75,60 @@
     var max = 1;
     days.forEach(function (d) { if (d.cnt > max) max = d.cnt; });
 
-    var bars = el('div', 'adm-bars');
-    days.forEach(function (d) {
-      var pct = Math.round((d.cnt / max) * 100);
-      var bar = el('div', d.cnt ? 'adm-bar' : 'adm-bar is-zero');
-      bar.style.height = Math.max(pct, d.cnt ? 3 : 2) + '%';
-      bar.title = d.day + ' · ' + d.cnt + ' 次';
-      bars.appendChild(bar);
+    var W = 640, H = 200;
+    var padL = 6, padR = 6, padT = 10, padB = 24;
+    var n = days.length;
+    var stepX = n > 1 ? (W - padL - padR) / (n - 1) : 0;
+    var innerH = H - padT - padB;
+
+    function px(i) { return padL + i * stepX; }
+    function py(v) { return padT + innerH - (v / max) * innerH; }
+
+    var NS = 'http://www.w3.org/2000/svg';
+    function svgEl(tag, attrs) {
+      var node = document.createElementNS(NS, tag);
+      for (var k in attrs) node.setAttribute(k, attrs[k]);
+      return node;
+    }
+
+    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%' });
+    svg.style.display = 'block';
+
+    // 渐变面积填充
+    var defs = svgEl('defs');
+    var grad = svgEl('linearGradient', { id: 'trendFill', x1: '0', y1: '0', x2: '0', y2: '1' });
+    var s1 = svgEl('stop', { offset: '0', 'stop-color': '#e3c274', 'stop-opacity': '0.32' });
+    var s2 = svgEl('stop', { offset: '1', 'stop-color': '#e3c274', 'stop-opacity': '0' });
+    grad.appendChild(s1);
+    grad.appendChild(s2);
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    // 面积
+    var areaPts = padL + ',' + (padT + innerH);
+    days.forEach(function (d, i) { areaPts += ' ' + px(i) + ',' + py(d.cnt); });
+    areaPts += ' ' + px(n - 1) + ',' + (padT + innerH);
+    svg.appendChild(svgEl('polygon', { points: areaPts, fill: 'url(#trendFill)', stroke: 'none' }));
+
+    // 折线
+    var linePts = '';
+    days.forEach(function (d, i) { linePts += (i ? ' ' : '') + px(i) + ',' + py(d.cnt); });
+    svg.appendChild(svgEl('polyline', {
+      points: linePts, fill: 'none', stroke: '#e3c274',
+      'stroke-width': '2', 'stroke-linejoin': 'round', 'stroke-linecap': 'round'
+    }));
+
+    // 数据点（带悬停提示）
+    days.forEach(function (d, i) {
+      if (!d.cnt) return;
+      var c = svgEl('circle', { cx: px(i), cy: py(d.cnt), r: '2.6', fill: '#e3c274' });
+      var t = svgEl('title');
+      t.textContent = d.day + ' · ' + d.cnt + ' 次';
+      c.appendChild(t);
+      svg.appendChild(c);
     });
 
+    // 日期标签
     var labels = el('div', 'adm-bar-labels');
     days.forEach(function (d, i) {
       var span = el('span');
@@ -97,7 +137,7 @@
     });
 
     var wrap = el('div');
-    wrap.appendChild(bars);
+    wrap.appendChild(svg);
     wrap.appendChild(labels);
     return wrap;
   }
@@ -105,32 +145,6 @@
   function shortDay(day) {
     var m = /^\d{4}-(\d{2})-(\d{2})$/.exec(day || '');
     return m ? m[1] + '-' + m[2] : day;
-  }
-
-  function ranking(top) {
-    if (!top || !top.length) return el('p', 'form-hint', '还没有下载记录。');
-
-    var table = el('table', 'adm-table');
-    var thead = el('thead');
-    var hr = el('tr');
-    hr.appendChild(el('th', null, '软件 / 文件'));
-    hr.appendChild(el('th', null, '类型'));
-    hr.appendChild(el('th', null, '次数'));
-    thead.appendChild(hr);
-    table.appendChild(thead);
-
-    var tbody = el('tbody');
-    top.slice(0, 30).forEach(function (r) {
-      var tr = el('tr');
-      var tdKey = el('td');
-      tdKey.textContent = r.key || 'unknown';
-      tr.appendChild(tdKey);
-      tr.appendChild(el('td', 'dim', r.kind || 'download'));
-      tr.appendChild(el('td', 'num', String(r.cnt)));
-      tbody.appendChild(tr);
-    });
-    table.appendChild(tbody);
-    return table;
   }
 
   /* ---------- 下载时间轴：最近 100 条，含下载人 ---------- */
