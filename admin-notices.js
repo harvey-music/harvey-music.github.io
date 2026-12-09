@@ -36,6 +36,19 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
 
+  // 自动生成锚点名：notice-年月日-随机6位（去掉易混淆的 0/o/1/l/i）
+  function genAnchorId() {
+    var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    var rand = '';
+    var i;
+    for (i = 0; i < 6; i++) {
+      rand += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    var d = new Date();
+    function p(n) { return n < 10 ? '0' + n : String(n); }
+    return 'notice-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + rand;
+  }
+
   function load() {
     if (listEl) {
       listEl.innerHTML = '';
@@ -142,8 +155,13 @@
     if (formEl.scrollIntoView) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  if (formEl && formEl.elements.date && !formEl.elements.date.value) {
-    formEl.elements.date.value = today();
+  if (formEl) {
+    if (formEl.elements.date && !formEl.elements.date.value) {
+      formEl.elements.date.value = today();
+    }
+    if (formEl.elements.id && !formEl.elements.id.value) {
+      formEl.elements.id.value = genAnchorId();
+    }
   }
 
   if (formEl) {
@@ -177,6 +195,7 @@
         say('已保存，前台约数秒内生效。', 'ok');
         formEl.reset();
         if (formEl.elements.date) formEl.elements.date.value = today();
+        if (formEl.elements.id) formEl.elements.id.value = genAnchorId();
         load();
       });
     });
