@@ -425,6 +425,13 @@
       actions.appendChild(banBtn);
       actions.appendChild(resetBtn);
 
+      var dlBtn = el('button', 'btn btn-ghost btn--sm', '下载统计');
+      dlBtn.type = 'button';
+      dlBtn.addEventListener('click', function () {
+        openDlUserDialog(u);
+      });
+      actions.appendChild(dlBtn);
+
       row.appendChild(av);
       row.appendChild(main);
       row.appendChild(actions);
@@ -528,6 +535,105 @@
         .then(function () {
           if (btn) { btn.disabled = false; btn.textContent = '确认重置'; }
         });
+    });
+  }
+
+  /* ---------- 用户下载统计弹窗 ----------
+     数据走 dl_user_downloads()：内部判权，返回该用户下载总数 + 最近 N 条。 */
+  var dlUserDialog = document.querySelector('[data-dl-user-dialog]');
+  var dlUserTargetEl = document.querySelector('[data-dl-user-target]');
+  var dlUserListEl = document.querySelector('[data-dl-user-list]');
+  var dlUserMsgEl = document.querySelector('[data-dl-user-msg]');
+  var dlUserCloseBtn = document.querySelector('[data-dl-user-close]');
+  var dlUser = null;
+
+  function dlUserSay(text, kind) {
+    if (!dlUserMsgEl) return;
+    dlUserMsgEl.textContent = text || '';
+    dlUserMsgEl.className = 'form-msg' + (kind ? ' is-' + kind : '');
+  }
+
+  function closeDlUserDialog() {
+    dlUser = null;
+    if (!dlUserDialog) return;
+    if (typeof dlUserDialog.close === 'function') dlUserDialog.close();
+    else dlUserDialog.removeAttribute('open');
+  }
+
+  function openDlUserDialog(u) {
+    if (!dlUserDialog) return;
+    dlUser = u;
+
+    if (dlUserTargetEl) {
+      dlUserTargetEl.textContent = '正在查看「' + u.username + '」' +
+        (u.email ? '（' + u.email + '）' : '') + ' 的下载记录。';
+    }
+    if (dlUserListEl) {
+      dlUserListEl.innerHTML = '';
+      dlUserListEl.appendChild(el('p', 'form-hint', '加载中…'));
+    }
+    dlUserSay('');
+
+    if (typeof dlUserDialog.showModal === 'function') dlUserDialog.showModal();
+    else dlUserDialog.setAttribute('open', '');
+
+    sb.rpc('dl_user_downloads', { p_user: u.id, p_limit: 30 }).then(function (res) {
+      if (res.error) {
+        var t = core.errorText(res.error);
+        dlUserSay('读取失败：' + t, 'error');
+        if (dlUserListEl) {
+          dlUserListEl.innerHTML = '';
+          dlUserListEl.appendChild(el('p', 'form-hint', '读取失败：' + t));
+        }
+        return;
+      }
+      renderDlUser(res.data || {});
+    });
+  }
+
+  function renderDlUser(data) {
+    if (!dlUserListEl) return;
+    dlUserListEl.innerHTML = '';
+    var total = data.total || 0;
+    var rows = data.rows || [];
+
+    if (dlUserTargetEl && dlUser) {
+      dlUserTargetEl.textContent = '「' + dlUser.username + '」共下载 ' + total +
+        ' 次，下面显示最近 ' + rows.length + ' 条。';
+    }
+
+    if (!rows.length) {
+      dlUserListEl.appendChild(el('p', 'form-hint', '该用户还没有下载记录。'));
+      return;
+    }
+
+    var table = el('table', 'adm-table');
+    var thead = el('thead');
+    var hr = el('tr');
+    hr.appendChild(el('th', null, '时间'));
+    hr.appendChild(el('th', null, '软件 / 文件'));
+    hr.appendChild(el('th', null, '类型'));
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    var tbody = el('tbody');
+    rows.forEach(function (r) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'dim', core.fmtTime(r.ts)));
+      tr.appendChild(el('td', null, r.key || 'unknown'));
+      tr.appendChild(el('td', 'dim', r.kind || 'download'));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    dlUserListEl.appendChild(table);
+  }
+
+  if (dlUserCloseBtn) {
+    dlUserCloseBtn.addEventListener('click', closeDlUserDialog);
+  }
+  if (dlUserDialog) {
+    dlUserDialog.addEventListener('click', function (e) {
+      if (e.target === dlUserDialog) closeDlUserDialog();
     });
   }
 

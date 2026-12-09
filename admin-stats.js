@@ -9,7 +9,8 @@
   var core = window.SiteCore;
 
   var host = document.querySelector('[data-stats]');
-  if (!host) return;
+  var timelineHost = document.querySelector('[data-dl-timeline]');
+  if (!host && !timelineHost) return;
 
   var sb = null;
   try { sb = core.getClient(); } catch (err) {
@@ -26,6 +27,7 @@
   }
 
   function load() {
+    if (!host) return;
     host.innerHTML = '';
     host.appendChild(el('p', 'form-hint', '加载中…'));
     sb.rpc('dl_stats').then(function (res) {
@@ -131,5 +133,52 @@
     return table;
   }
 
-  document.addEventListener('admin:ready', load);
+  /* ---------- 下载时间轴：最近 100 条，含下载人 ---------- */
+  function loadTimeline() {
+    if (!timelineHost) return;
+    timelineHost.innerHTML = '';
+    timelineHost.appendChild(el('p', 'form-hint', '加载中…'));
+    sb.rpc('dl_timeline', { p_limit: 100 }).then(function (res) {
+      if (res.error) {
+        timelineHost.innerHTML = '';
+        timelineHost.appendChild(el('p', 'form-hint', '时间轴读取失败：' + core.errorText(res.error)));
+        return;
+      }
+      renderTimeline(res.data || []);
+    });
+  }
+
+  function renderTimeline(rows) {
+    if (!timelineHost) return;
+    timelineHost.innerHTML = '';
+    if (!rows.length) {
+      timelineHost.appendChild(el('p', 'form-hint', '还没有下载记录。'));
+      return;
+    }
+
+    var table = el('table', 'adm-table');
+    var thead = el('thead');
+    var hr = el('tr');
+    hr.appendChild(el('th', null, '时间'));
+    hr.appendChild(el('th', null, '下载人'));
+    hr.appendChild(el('th', null, '软件 / 文件'));
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    var tbody = el('tbody');
+    rows.forEach(function (r) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'dim', core.fmtTime(r.ts)));
+      tr.appendChild(el('td', null, r.username || '未知'));
+      tr.appendChild(el('td', null, r.key || 'unknown'));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    timelineHost.appendChild(table);
+  }
+
+  document.addEventListener('admin:ready', function () {
+    load();
+    loadTimeline();
+  });
 })(window, document);

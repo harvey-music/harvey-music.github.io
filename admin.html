@@ -268,6 +268,15 @@
           <p class="form-hint">加载中…</p>
         </div>
       </section>
+
+      <!-- ============ 下载时间轴（站长专属） ============ -->
+      <section class="adm-card" id="dl-timeline" style="margin-top:16px">
+        <h2 class="adm-card-title">下载时间轴</h2>
+        <p class="adm-note">最近 100 条下载，按真实时间倒序；每条显示「下载人 · 软件 · 时间」。</p>
+        <div data-dl-timeline>
+          <p class="form-hint">加载中…</p>
+        </div>
+      </section>
           </section>
 
           <section class="adm-module" data-as-panel="notices" hidden>
@@ -431,6 +440,19 @@
           </div>
           <p class="form-msg" data-reset-msg role="status"></p>
         </form>
+      </dialog>
+
+      <!-- ============ 用户下载统计弹窗（站长专属） ============ -->
+      <dialog class="adm-dialog" data-dl-user-dialog>
+        <div class="adm-dialog-inner">
+          <h2 class="adm-card-title">用户下载统计</h2>
+          <p class="form-hint" data-dl-user-target></p>
+          <div data-dl-user-list></div>
+          <div class="adm-dialog-actions">
+            <button class="btn btn-ghost" type="button" data-dl-user-close>关闭</button>
+          </div>
+          <p class="form-msg" data-dl-user-msg role="status"></p>
+        </div>
       </dialog>
 
       <p class="form-msg" data-admin-msg role="status"></p>
