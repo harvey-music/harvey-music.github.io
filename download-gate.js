@@ -495,10 +495,12 @@
       var last = LAST_RECORD[key] || 0;
       if (now - last < 8000) return;   // 8 秒内同一下载只记一次
       LAST_RECORD[key] = now;
+      // supabase-js 的 rpc() 是懒加载：不调用 .then() 不会真正发出请求，
+      // 所以这里必须补 .then() 触发请求；成功/失败都静默，不阻塞下载。
       window.SiteCore.getClient().rpc('dl_record', {
         p_key: key || 'unknown',
         p_kind: kind || 'download'
-      });
+      }).then(function () {}, function () {});
     } catch (err) { /* 静默 */ }
   }
 
