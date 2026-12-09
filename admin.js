@@ -148,14 +148,14 @@
   var banQuick = document.querySelector('[data-ban-quick]');
   if (banQuick) {
     banQuick.addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-min], [data-ban-permanent]');
-      if (!btn || !banForm) return;
+      var btn = e.target.closest('button');
+      if (!btn || !banForm || !banQuick.contains(btn)) return;
       var input = banForm.querySelector('input[name="minutes"]');
       if (btn.hasAttribute('data-ban-permanent')) {
         banPermanent = true;
         if (input) input.disabled = true;
         banSay('已选「永久封禁」：账号将被永久限制发言与下载，只能手动「立即解封」。');
-      } else {
+      } else if (btn.hasAttribute('data-min')) {
         banPermanent = false;
         if (input) { input.disabled = false; input.value = btn.getAttribute('data-min'); }
         banSay('');
