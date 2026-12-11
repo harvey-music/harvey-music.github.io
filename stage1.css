@@ -2357,7 +2357,9 @@ footer {
 /* ---------- Origin details ---------- */
 
 .origin {
-  margin: 0 0 clamp(64px, 8vw, 104px);
+  width: var(--wrap);
+  max-width: 100%;
+  margin: clamp(32px, 5vw, 72px) auto clamp(64px, 8vw, 104px);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
