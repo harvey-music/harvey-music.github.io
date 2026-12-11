@@ -31,7 +31,7 @@
     return;
   }
 
-  var APPEAL_MAIL = 'zjh041106@qq.com';
+  var APPEAL_MAIL = '13220182156@163.com';
   var DISMISS_KEY = 'gb_guest_gate_dismissed';
   var STYLE_ID = 'gg-style';
 

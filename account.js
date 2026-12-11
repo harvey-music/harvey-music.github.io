@@ -236,7 +236,7 @@
         else line += '（永久限制）';
         line += '。期间不能发留言、不能用站内下载。';
         if (profile.ban_reason) line += '原因：' + profile.ban_reason + '。';
-        line += '申诉请发邮件到 zjh041106@qq.com。';
+        line += '申诉请发邮件到 13220182156@163.com。';
         banNote.hidden = false;
         banNote.textContent = line;
       } else {
