@@ -364,6 +364,7 @@
 
 .adm2-dot--na::before { background: var(--ghost); }
 .adm2-dot--ok::before { background: #6cb56c; }
+.adm2-dot--err::before { background: #e0836f; }
 
 /* 只读软件列表 */
 .adm2-list {
